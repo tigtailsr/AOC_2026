@@ -2,15 +2,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main(String[] args) {
-        System.out.printf("Hello and welcome to AOC 2026!");
+        System.out.println("Hello and welcome to AOC 2026!");
 
-        day1();
+        day2();
     }
 
     private static void day1() {
@@ -42,6 +43,41 @@ public class Main {
         System.out.println(parse(list.get(0)) * parse(list.get(1)) * parse(list.get(2)));
         int length = list.size();
         System.out.println(parse(list.get(length-1)) * parse(list.get(length-2)) * parse(list.get(length-3)));
+    }
+
+    private static void day2() {
+        List<String> lines = readFile("./input/d2.txt");
+
+        HashMap<String, Integer> m = new HashMap<>();
+        m.put("r", 1);
+        m.put("o", 2);
+        m.put("y", 3);
+        m.put("g", 4);
+        m.put("b", 5);
+        m.put("v", 6);
+        int sum = 0;
+        int pos = 1;
+
+        String[] chars = lines.getFirst().split("");
+        List<Integer> ints = Arrays.stream(chars).map(m::get).toList();
+        System.out.println(ints);
+
+        for (int i:  ints) {
+//            System.out.printf("i:%d, pos:%d%n", i, pos);
+            int dist;
+            if (i > pos) {
+                dist = i - pos;
+            } else if (i == pos) {
+                dist = 6;
+            } else { // p < pos
+                dist = (6 - pos) + i;
+            }
+            sum += dist;
+//            System.out.printf("dist: %d, newPos: %d, sum: %d%n", dist, i, sum);
+            pos = i;
+        }
+
+        System.out.printf("Distance: %d%n", sum);
     }
 
     private static Integer parse(String s) {
