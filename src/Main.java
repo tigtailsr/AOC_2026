@@ -4,9 +4,6 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main(String[] args) {
         System.out.println("Hello and welcome to AOC 2026!");
@@ -56,7 +53,7 @@ public class Main {
         HashMap<String, Integer> codeMap = new HashMap<>();
         codeMap.put("r", 1);
         codeMap.put("o", 2);
-        codeMap.put("y", 3);
+        codeMap.put("dy", 3);
         codeMap.put("g", 4);
         codeMap.put("b", 5);
         codeMap.put("v", 6);
@@ -66,7 +63,7 @@ public class Main {
 
         System.out.printf("Distance: %d%n", distance);
 
-        String[] stepOrder = {"r", "v", "b", "g", "y", "o"};
+        String[] stepOrder = {"r", "v", "b", "g", "dy", "o"};
 
         HashMap<String, Integer> map = histogram(Arrays.stream(chars).toList());
         System.out.println("hist: " + map);
@@ -79,19 +76,16 @@ public class Main {
     }
 
     /**
-     * answers:
+     * answers: 52?, 1785
      */
     private static void day3() {
-        System.out.println("--- Day 1 ---");
+        System.out.println("--- Day 3 ---");
 
         List<String> lines = readFile("./input/d3.txt");
         lines.forEach(System.out::println);
 
-        // for each #, it could be a top left
-        //   go down till find a #, could be btm left
-        //     store the number we went down as H
-        //   go right by H, check for a #, could be btm right
-        //   go up H and check for #
+        // for each starting #, find the transform to another # that is to the left and below it
+        // check for a # by rotating the transform
 
         int countOfSquares = 0;
 
@@ -100,21 +94,28 @@ public class Main {
 
             int pos = topLine.indexOf("#");
             while (pos != -1 && pos < topLine.length() - 1) {
-//                System.out.printf("Found top left at l:%d, p:%d%n", l, pos);
+                Point p0 = new Point(pos, l);
+//                System.out.printf("Found p0 at %s%n", p0);
 
-                // go down till we find a #
+                // go down till we find a # in same column or to the left
                 for (int d = l + 1; d < lines.size(); d++) {
                     String btmLine = lines.get(d);
-                    if (btmLine.charAt(pos) == '#') {
-                        int sideLength = d - l;
-//                        System.out.printf("Found btm left at l:%d, p:%d%n", d, pos);
-                        if ((pos + sideLength) < btmLine.length() && btmLine.charAt(pos + sideLength) == '#') {
-//                            System.out.printf("Found btm right at l:%d, p:%d%n", d, pos + sideLength);
-                            if (topLine.charAt(pos + sideLength) == '#') {
-//                                System.out.printf("Found top right at l:%d, p:%d%n", l, pos + sideLength);
-                                countOfSquares++;
+                    Point p1 = new Point(btmLine.indexOf("#"), d);
+
+                    while (p1.x != -1 && p1.x <= p0.x) {
+                        Transform t = new Transform(p1.x - p0.x, p1.y - p0.y);
+//                        System.out.printf("t: %s%n", t);
+                        if (checkTransform(lines, p0, t)) {
+                            Transform tr1 = rotateTransform(t);
+                            if (checkTransform(lines, p1, tr1)) {
+                                Point p2 = p1.transform(tr1);
+                                Transform tr2 = rotateTransform(tr1);
+                                if (checkTransform(lines, p2, tr2)) {
+                                    countOfSquares++;
+                                }
                             }
                         }
+                        p1 = new Point(btmLine.indexOf("#", p1.x + 1), d);
                     }
                 }
 
@@ -122,6 +123,30 @@ public class Main {
             }
         }
         System.out.println("countOfSquares: " + countOfSquares);
+    }
+
+    private record Transform(int dx, int dy) {
+    }
+
+    private record Point(int x, int y) {
+        Point transform(Transform t) {
+            return new Point(x + t.dx, y + t.dy);
+        }
+    }
+
+    private static Transform rotateTransform(Transform t) {
+        return new Transform(t.dy, -t.dx);
+    }
+
+    private static boolean checkTransform(List<String> lines, Point p, Transform t) {
+        Point toTest = p.transform(t);
+        boolean result = toTest.x >= 0
+                && toTest.x < lines.getFirst().length()
+                && toTest.y >= 0
+                && toTest.y < lines.size()
+                && lines.get(toTest.y).charAt(toTest.x) == '#';
+//        System.out.printf("checkTransform: %s = %s %n", toTest, result);
+        return result;
     }
 
     private static int getDistance(String[] chars, HashMap<String, Integer> m) {
