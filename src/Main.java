@@ -5,13 +5,15 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+
 // click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 public class Main {
     public static void main(String[] args) {
         System.out.println("Hello and welcome to AOC 2026!");
 
-        day1();
-        day2();
+//        day1();
+//        day2();
+        day3();
     }
 
     /**
@@ -74,6 +76,52 @@ public class Main {
 
         int dist2 = getDistance(orderedChars, codeMap);
         System.out.printf("Distance: %d%n", dist2);
+    }
+
+    /**
+     * answers:
+     */
+    private static void day3() {
+        System.out.println("--- Day 1 ---");
+
+        List<String> lines = readFile("./input/d3.txt");
+        lines.forEach(System.out::println);
+
+        // for each #, it could be a top left
+        //   go down till find a #, could be btm left
+        //     store the number we went down as H
+        //   go right by H, check for a #, could be btm right
+        //   go up H and check for #
+
+        int countOfSquares = 0;
+
+        for (int l = 0; l < lines.size() - 1; l++) {
+            String topLine = lines.get(l);
+
+            int pos = topLine.indexOf("#");
+            while (pos != -1 && pos < topLine.length() - 1) {
+//                System.out.printf("Found top left at l:%d, p:%d%n", l, pos);
+
+                // go down till we find a #
+                for (int d = l + 1; d < lines.size(); d++) {
+                    String btmLine = lines.get(d);
+                    if (btmLine.charAt(pos) == '#') {
+                        int sideLength = d - l;
+//                        System.out.printf("Found btm left at l:%d, p:%d%n", d, pos);
+                        if ((pos + sideLength) < btmLine.length() && btmLine.charAt(pos + sideLength) == '#') {
+//                            System.out.printf("Found btm right at l:%d, p:%d%n", d, pos + sideLength);
+                            if (topLine.charAt(pos + sideLength) == '#') {
+//                                System.out.printf("Found top right at l:%d, p:%d%n", l, pos + sideLength);
+                                countOfSquares++;
+                            }
+                        }
+                    }
+                }
+
+                pos = topLine.indexOf("#", pos + 1);
+            }
+        }
+        System.out.println("countOfSquares: " + countOfSquares);
     }
 
     private static int getDistance(String[] chars, HashMap<String, Integer> m) {
