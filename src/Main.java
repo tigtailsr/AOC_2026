@@ -2,7 +2,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 //TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
@@ -11,21 +10,20 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("Hello and welcome to AOC 2026!");
 
+        day1();
         day2();
     }
 
+    /**
+     * answers: 261880080, 80366627
+     */
     private static void day1() {
-        List<String> lines = readFile("./input/d1.txt");
-        lines.forEach(System.out::println);
+        System.out.println("--- Day 1 ---");
 
-        HashMap<String, Integer> map = new HashMap<>();
-        lines.forEach(line -> {
-            if (map.containsKey(line)) {
-                map.put(line, map.get(line) + 1);
-            } else {
-                map.put(line, 1);
-            }
-        });
+        List<String> lines = readFile("./input/d1.txt");
+//        lines.forEach(System.out::println);
+
+        HashMap<String, Integer> map = histogram(lines);
 
         LinkedHashMap<String, Integer> linkedMap = map.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
@@ -39,30 +37,52 @@ public class Main {
         System.out.println(linkedMap);
 
         ArrayList<String> list = new ArrayList<>(linkedMap.keySet());
-        System.out.println(list);
+//        System.out.println(list);
         System.out.println(parse(list.get(0)) * parse(list.get(1)) * parse(list.get(2)));
         int length = list.size();
-        System.out.println(parse(list.get(length-1)) * parse(list.get(length-2)) * parse(list.get(length-3)));
+        System.out.println(parse(list.get(length - 1)) * parse(list.get(length - 2)) * parse(list.get(length - 3)));
     }
 
+    /**
+     * Answers: 3411, 5623
+     */
     private static void day2() {
+        System.out.println("--- Day 2 ---");
+
         List<String> lines = readFile("./input/d2.txt");
 
-        HashMap<String, Integer> m = new HashMap<>();
-        m.put("r", 1);
-        m.put("o", 2);
-        m.put("y", 3);
-        m.put("g", 4);
-        m.put("b", 5);
-        m.put("v", 6);
-        int sum = 0;
-        int pos = 1;
+        HashMap<String, Integer> codeMap = new HashMap<>();
+        codeMap.put("r", 1);
+        codeMap.put("o", 2);
+        codeMap.put("y", 3);
+        codeMap.put("g", 4);
+        codeMap.put("b", 5);
+        codeMap.put("v", 6);
 
         String[] chars = lines.getFirst().split("");
-        List<Integer> ints = Arrays.stream(chars).map(m::get).toList();
-        System.out.println(ints);
+        int distance = getDistance(chars, codeMap);
 
-        for (int i:  ints) {
+        System.out.printf("Distance: %d%n", distance);
+
+        String[] stepOrder = {"r", "v", "b", "g", "y", "o"};
+
+        HashMap<String, Integer> map = histogram(Arrays.stream(chars).toList());
+        System.out.println("hist: " + map);
+
+        String[] orderedChars = reorderSteps(stepOrder, map);
+//        System.out.printf("orderedChars: %s%n", Arrays.toString(orderedChars));
+
+        int dist2 = getDistance(orderedChars, codeMap);
+        System.out.printf("Distance: %d%n", dist2);
+    }
+
+    private static int getDistance(String[] chars, HashMap<String, Integer> m) {
+        int sum = 0;
+        int pos = 1;
+        List<Integer> ints = Arrays.stream(chars).map(m::get).toList();
+        System.out.println("ints: " + ints);
+
+        for (int i : ints) {
 //            System.out.printf("i:%d, pos:%d%n", i, pos);
             int dist;
             if (i > pos) {
@@ -76,8 +96,34 @@ public class Main {
 //            System.out.printf("dist: %d, newPos: %d, sum: %d%n", dist, i, sum);
             pos = i;
         }
+        return sum;
+    }
 
-        System.out.printf("Distance: %d%n", sum);
+    private static String[] reorderSteps(String[] stepOrder, HashMap<String, Integer> map) {
+        List<String> result = new ArrayList<>();
+
+        for (String step : stepOrder) {
+            if (map.containsKey(step)) {
+                String[] buf = new String[map.get(step)];
+                Arrays.fill(buf, step);
+                result.addAll(Arrays.asList(buf));
+//                System.out.println(Arrays.toString(buf));
+            }
+        }
+
+        return result.toArray(String[]::new);
+    }
+
+    private static HashMap<String, Integer> histogram(List<String> lines) {
+        HashMap<String, Integer> map = new HashMap<>();
+        lines.forEach(line -> {
+            if (map.containsKey(line)) {
+                map.put(line, map.get(line) + 1);
+            } else {
+                map.put(line, 1);
+            }
+        });
+        return map;
     }
 
     private static Integer parse(String s) {
