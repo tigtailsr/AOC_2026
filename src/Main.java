@@ -5,17 +5,27 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class Main {
+
+    private static final LinkedHashMap<String, Integer> codeMap = new LinkedHashMap<>();
+
     public static void main(String[] args) {
         System.out.println("Hello and welcome to AOC 2026!");
 
+        // init the codemap
+        codeMap.put("r", 1);
+        codeMap.put("o", 2);
+        codeMap.put("y", 3);
+        codeMap.put("g", 4);
+        codeMap.put("b", 5);
+        codeMap.put("v", 6);
+
 //        day1();
 //        day2();
-        day3();
+//        day3();
+        day4();
     }
 
-    /**
-     * answers: 261880080, 80366627
-     */
+    // answers: 261880080, 80366627
     private static void day1() {
         System.out.println("--- Day 1 ---");
 
@@ -42,21 +52,11 @@ public class Main {
         System.out.println(parse(list.get(length - 1)) * parse(list.get(length - 2)) * parse(list.get(length - 3)));
     }
 
-    /**
-     * Answers: 3411, 5623
-     */
+    // Answers: 3411, 5623
     private static void day2() {
         System.out.println("--- Day 2 ---");
 
         List<String> lines = readFile("./input/d2.txt");
-
-        HashMap<String, Integer> codeMap = new HashMap<>();
-        codeMap.put("r", 1);
-        codeMap.put("o", 2);
-        codeMap.put("dy", 3);
-        codeMap.put("g", 4);
-        codeMap.put("b", 5);
-        codeMap.put("v", 6);
 
         String[] chars = lines.getFirst().split("");
         int distance = getDistance(chars, codeMap);
@@ -75,9 +75,7 @@ public class Main {
         System.out.printf("Distance: %d%n", dist2);
     }
 
-    /**
-     * answers: 52?, 1785
-     */
+    // answers: 52?, 1785
     private static void day3() {
         System.out.println("--- Day 3 ---");
 
@@ -123,6 +121,88 @@ public class Main {
             }
         }
         System.out.println("countOfSquares: " + countOfSquares);
+    }
+
+    // answers: 52?, 1785
+    private static void day4() {
+        System.out.println("--- Day 4 ---");
+
+        List<String> lines = readFile("./input/d4.txt");
+//        lines.forEach(System.out::println);
+
+        // find the shortest sub-length that doesn't fail
+        //   start with first non-? char, but test from start of line
+        //   then add one more char each time
+
+        int instructionCount = 0;
+
+        for (String line : lines) {
+            int patternLength = 1;
+            while (patternLength <= line.length()) {
+                String pattern = line.substring(0, patternLength);
+
+                String match = patternLooper(line, pattern, 0);
+                if (!match.isEmpty()) {
+                    instructionCount += match.length();
+                    System.out.printf("match: %s, length: %d%n", match, match.length());
+                    break;
+                } else {
+                    System.out.printf("no match: %s, line:%s, pattern: %s%n", match, line, pattern);
+                }
+
+                patternLength++;
+            }
+        }
+        System.out.println("instructionCount: " + instructionCount);
+    }
+
+    private static String patternLooper(String line, String pattern, int pos) {
+        int p = pattern.indexOf('?', pos);
+        if (p == -1) {
+            return matcher(line, pattern);
+        } else  {
+            // subst the ? for a code and call patternLooper(substPattern, pos)
+            for (String key : codeMap.keySet()) {
+                String substPattern = setCharAt(pattern, p, key.charAt(0));
+
+                String match = patternLooper(line, substPattern, p + 1);
+                if (!match.isEmpty()) {
+                    return match;
+                }
+            }
+            return "";
+        }
+    }
+
+    private static String setCharAt(String s, int index, char c) {
+        return s.substring(0, index) + c + s.substring(index + 1);
+    }
+
+    private static String matcher(String line, String pattern) {
+        int pos = 0;
+        // take successive substrings of pattern length and compare each char.
+        while (pos < line.length()) {
+            // handle the odd length at the end of the line by shortening the pattern to match
+            int remainingLine = line.length() - pos;
+            String trimmedPattern = (remainingLine < pattern.length())
+                    ? pattern.substring(0, remainingLine)
+                    : pattern;
+            String subLine = line.substring(pos, pos + trimmedPattern.length());
+//            System.out.printf("subLine %s, trimmedPattern:%s%n", subLine, trimmedPattern);
+
+            for (int i = 0; i < trimmedPattern.length(); i++) {
+                if (subLine.charAt(i) != '?'
+                        && trimmedPattern.charAt(i) != '?'
+                        && subLine.charAt(i) != trimmedPattern.charAt(i)) {
+//                    System.out.printf("fail at p:%d, sub:%s, i:%d%n", pos, subLine, i);
+                    return "";
+//                } else {
+//                    System.out.printf("ok at p:%d, sub:%s, i:%d%n", pos, subLine, i);
+                }
+            }
+            pos = pos + pattern.length();
+        }
+        return pattern;
     }
 
     private record Transform(int dx, int dy) {
