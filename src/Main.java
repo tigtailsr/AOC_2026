@@ -63,7 +63,7 @@ public class Main {
 
         System.out.printf("Distance: %d%n", distance);
 
-        String[] stepOrder = {"r", "v", "b", "g", "dy", "o"};
+        String[] stepOrder = {"r", "v", "b", "g", "y", "o"};
 
         HashMap<String, Integer> map = histogram(Arrays.stream(chars).toList());
         System.out.println("hist: " + map);
@@ -123,86 +123,80 @@ public class Main {
         System.out.println("countOfSquares: " + countOfSquares);
     }
 
-    // answers: 52?, 1785
+    // answers: 8117, 1898
     private static void day4() {
         System.out.println("--- Day 4 ---");
 
         List<String> lines = readFile("./input/d4.txt");
 //        lines.forEach(System.out::println);
 
-        // find the shortest sub-length that doesn't fail
-        //   start with first non-? char, but test from start of line
-        //   then add one more char each time
+        // for pattern length 1, all chars must match the pattern: ? or the same letter
+        // for pattern length 2, all chars at 2i must be ? or the same letter
+        //                       all chars at 2i + 1 must be ? or the same letter
 
+        int instructionCount;
+
+        instructionCount = getInstructionCount(lines);
+        System.out.println("instructionCount 1: " + instructionCount);
+
+        String singleLine = String.join("", lines);
+        lines.clear();
+        lines.add(singleLine);
+        System.out.printf("singleLine: %s%n", singleLine);
+
+        instructionCount = getInstructionCount(lines);
+        System.out.println("instructionCount 2: " + instructionCount);
+    }
+
+    private static int getInstructionCount(List<String> lines) {
         int instructionCount = 0;
 
         for (String line : lines) {
             int patternLength = 1;
             while (patternLength <= line.length()) {
-                String pattern = line.substring(0, patternLength);
 
-                String match = patternLooper(line, pattern, 0);
-                if (!match.isEmpty()) {
-                    instructionCount += match.length();
-                    System.out.printf("match: %s, length: %d%n", match, match.length());
+                int x = checkPatterns(line, patternLength);
+                if (x > 0) {
+                    instructionCount += patternLength;
                     break;
-                } else {
-                    System.out.printf("no match: %s, line:%s, pattern: %s%n", match, line, pattern);
                 }
 
                 patternLength++;
             }
         }
-        System.out.println("instructionCount: " + instructionCount);
+        return instructionCount;
     }
 
-    private static String patternLooper(String line, String pattern, int pos) {
-        int p = pattern.indexOf('?', pos);
-        if (p == -1) {
-            return matcher(line, pattern);
-        } else  {
-            // subst the ? for a code and call patternLooper(substPattern, pos)
-            for (String key : codeMap.keySet()) {
-                String substPattern = setCharAt(pattern, p, key.charAt(0));
+    private static int checkPatterns(String line, int patternLength) {
+        String pattern = "?".repeat(patternLength);
+//        System.out.printf("init: %s%n", pattern);
 
-                String match = patternLooper(line, substPattern, p + 1);
-                if (!match.isEmpty()) {
-                    return match;
+        // Loop through the input
+        for (int i = 0; i < line.length(); i++) {
+            for (int j = 0; j < patternLength; j++) {
+                int index = (i * patternLength) + j;
+                if (index >= line.length()) {
+                    break;
+                }
+//                System.out.printf("checking: i:%d, idx:%d, j:%d%n", i, index, j);
+                if (line.charAt(index) != pattern.charAt(j)
+                        && pattern.charAt(j) != '?'
+                        && line.charAt(index) != '?') {
+//                    System.out.printf("Failed %s != %s%n", pattern, line.substring(index));
+                    return 0;
+                } else if (pattern.charAt(j) == '?'
+                        && line.charAt(index) != '?') {
+                    pattern = setCharAt(pattern, j, line.charAt(index));
+//                    System.out.printf("pattern: %s%n", pattern);
                 }
             }
-            return "";
         }
+        System.out.printf("Found pattern: %s%n", pattern);
+        return patternLength;
     }
 
     private static String setCharAt(String s, int index, char c) {
         return s.substring(0, index) + c + s.substring(index + 1);
-    }
-
-    private static String matcher(String line, String pattern) {
-        int pos = 0;
-        // take successive substrings of pattern length and compare each char.
-        while (pos < line.length()) {
-            // handle the odd length at the end of the line by shortening the pattern to match
-            int remainingLine = line.length() - pos;
-            String trimmedPattern = (remainingLine < pattern.length())
-                    ? pattern.substring(0, remainingLine)
-                    : pattern;
-            String subLine = line.substring(pos, pos + trimmedPattern.length());
-//            System.out.printf("subLine %s, trimmedPattern:%s%n", subLine, trimmedPattern);
-
-            for (int i = 0; i < trimmedPattern.length(); i++) {
-                if (subLine.charAt(i) != '?'
-                        && trimmedPattern.charAt(i) != '?'
-                        && subLine.charAt(i) != trimmedPattern.charAt(i)) {
-//                    System.out.printf("fail at p:%d, sub:%s, i:%d%n", pos, subLine, i);
-                    return "";
-//                } else {
-//                    System.out.printf("ok at p:%d, sub:%s, i:%d%n", pos, subLine, i);
-                }
-            }
-            pos = pos + pattern.length();
-        }
-        return pattern;
     }
 
     private record Transform(int dx, int dy) {
