@@ -22,7 +22,7 @@ public class Main {
 //        day1();
 //        day2();
 //        day3();
-        day4();
+        day5();
     }
 
     // answers: 261880080, 80366627
@@ -146,6 +146,102 @@ public class Main {
 
         instructionCount = getInstructionCount(lines);
         System.out.println("instructionCount 2: " + instructionCount);
+    }
+
+    // answers: 23972,
+    private static void day5() {
+        System.out.println("--- Day 5 ---");
+
+        List<String> buttons = List.of(readFile("./input/d5.txt").getFirst().split(" "));
+        buttons.forEach(System.out::println);
+
+        /*
+        [A]    can be in any position
+        [*A]   cannot be first (duplicates 0)
+        [/A]   cannot be first (duplicates 0)
+        [A->B] any position, if A = 0
+        [oct]  cannot be first (duplicates 0)
+        [bksp] cannot be first (duplicates 0)
+               must be preceded by 2 different numbers
+         */
+
+        List<String> firsts = new ArrayList<>();
+        HashSet<Integer> results = new  HashSet<>();
+        results.add(0);
+
+        // extract buttons that can be first
+        for (String button : buttons) {
+            // 1st button has to be [A] or [A->B] if A == 0 as anything else just repeats 0
+            if (button.matches("\\[[0-9]\\]")
+                    || button.matches("\\[0->[1-9]\\]")) {
+                firsts.add(button);
+            }
+        }
+
+        // Generate all the combinations
+        for (String first : firsts) {
+            Integer result = pressButton(0, first);
+            results.add(result);
+            System.out.printf("btns: %s, res: %s%n", first, result);
+
+            for (String second : buttons) {
+                Integer result2 = pressButton(pressButton(0, first), second);
+                results.add(result2);
+                System.out.printf("btns: %s %s, res: %s%n", first, second, result2);
+
+                for (String third : buttons) {
+                    Integer result3 = pressButton(pressButton(pressButton(0, first), second), third);
+                    results.add(result3);
+                    System.out.printf("btns: %s %s %s, res: %s%n", first, second, third, result3);
+                }
+            }
+        }
+        System.out.printf("results: %s%n", results);
+        Integer sum = results.stream().reduce(0, Integer::sum);
+        System.out.printf("sum: %s%n", sum);
+    }
+
+    private static int pressButton(int display, String button) {
+        switch (button) {
+            case "[oct]" -> {
+                String octal = Integer.toOctalString(display);
+                return Integer.parseInt(octal);
+            }
+            case "[bksp]" -> {
+                String displayString = String.valueOf(display);
+                if (displayString.length() == 1) {
+                    return 0;
+                } else {
+                    String toString = displayString.substring(0, displayString.length() - 1);
+                    return Integer.parseInt(toString);
+                }
+            }
+            case String s when s.charAt(1) == '*' -> {
+                int multiplier = Integer.parseInt(Character.toString(s.charAt(2)));
+                return display * multiplier;
+            }
+            case String s when s.charAt(1) == '/' -> {
+                int divisor = Integer.parseInt(Character.toString(s.charAt(2)));
+                return (int) Math.floor((double) display / divisor);
+            }
+            case String s when s.charAt(2) == '-' && s.charAt(3) == '>' -> {
+                char from = s.charAt(1);
+                char to = s.charAt(4);
+                String displayString = String.valueOf(display);
+                String toString = displayString.replace(from, to);
+                return Integer.parseInt(toString);
+            }
+            case String s when s.charAt(0) == '[' -> {
+                String digit = Character.toString(s.charAt(1));
+                String displayString = String.valueOf(display);
+                if (displayString.equals("0")) {
+                    return Integer.parseInt(digit);
+                } else {
+                    return Integer.parseInt(displayString + digit);
+                }
+            }
+            default -> throw new IllegalArgumentException("Invalid button: " + button);
+        }
     }
 
     private static int getInstructionCount(List<String> lines) {
